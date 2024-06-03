@@ -1,0 +1,37 @@
+networks:
+  app_network:
+    driver: bridge
+
+volumes:
+  static_volume:
+  postgres_data:
+
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    command: python manage.py runserver 0.0.0.0:8000
+    # command: sleep 1000
+    restart: unless-stopped
+    networks:
+      - app_network
+    volumes:
+      - static_volume:/app/static
+      - ./backend:/app/backend
+    env_file:
+      - ./docker_config/django/.env
+    ports:
+      - 8780:8000
+      - 5678:5678
+    depends_on:
+      - postgres
+  postgres:
+    image: postgres:16.3
+    restart: unless-stopped
+    networks:
+      - app_network
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    env_file:
+      - ./docker_config/postgres/.env
