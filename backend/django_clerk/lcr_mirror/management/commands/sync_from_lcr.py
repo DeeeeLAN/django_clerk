@@ -56,6 +56,24 @@ class Command(BaseCommand):
 
 			Ministering.sync_from_lcr(lcr_client)
 
+			# ----------------
+			# Accessible Unit
+			from lcr_mirror.models import AccessibleUnit
+
+			AccessibleUnit.sync_from_lcr(lcr_client)
+
+			# ----------------
+			# Financial Transactions
+			from lcr_mirror.models import FinancialTransaction
+
+			FinancialTransaction.sync_from_lcr(lcr_client)
+
+			# ----------------
+			# Participant List
+			from lcr_mirror.models import FinancialParticipant
+
+			FinancialParticipant.sync_from_lcr(lcr_client)
+
 
 			logger.info(self.style.SUCCESS('Successfully synced Member data from LCR'))
 

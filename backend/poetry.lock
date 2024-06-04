@@ -366,7 +366,7 @@ requests = ">=2,<3"
 type = "git"
 url = "https://github.com/DeeeeLAN/LCR-API-2"
 reference = "master"
-resolved_reference = "94083f5e66bdea923662e7d9513ec9ebfff9d60a"
+resolved_reference = "004f86b76722621f9cf8a470839db11d6911cb4c"
 
 [[package]]
 name = "outcome"
@@ -796,4 +796,4 @@ h11 = ">=0.9.0,<1"
 [metadata]
 lock-version = "2.0"
 python-versions = "^3.12"
-content-hash = "306f9e36714757ef44fa8ffbb8230d0ba898c41559329489e789def247cca90b"
+content-hash = "db9aab38c9e111bf6f0154dbddd7d5a32eb8465a3789c2acffe64c0637dae5e6"

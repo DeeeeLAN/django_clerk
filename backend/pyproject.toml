@@ -17,6 +17,7 @@ selenium = "^4.21.0"
 setuptools = "^70.0.0"
 webdriver-manager = "^4.0.1"
 debugpy = "^1.8.1"
+pygments = "^2.18.0"
 
 [tool.poetry.group.dev.dependencies]
 ptpython = "^3.0.27"

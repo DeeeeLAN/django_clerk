@@ -1,3 +1,4 @@
+import datetime
 import logging
 from typing import TypeVar
 from django.db import models
@@ -39,6 +40,7 @@ class Member(LCRBaseModel):
     household = models.ForeignKey('Household', on_delete=models.CASCADE, related_name='members', null=True, blank=True)
     moved_out = models.BooleanField(default=False)
     data = models.JSONField(null=True, blank=True, encoder=PrettyJSONEncoder)
+    profile = models.JSONField(null=True, blank=True, encoder=PrettyJSONEncoder)
 
     class Meta:
         pass
@@ -49,6 +51,10 @@ class Member(LCRBaseModel):
     @classmethod
     def api_list_members(cls, lcr_client) -> list[dict]:
         return lcr_client.member_list()
+    
+    @classmethod
+    def api_get_profile(cls, lcr_client, member_id) -> dict:
+        return lcr_client.member_profile(member_id)
     
     @classmethod
     def from_lcr_data(cls, data):
@@ -90,14 +96,36 @@ class Member(LCRBaseModel):
                 error += 1
             elif _created:
                 created += 1
+                if _member and _member.data is not None:
+                    _member.profile = cls.api_get_profile(lcr_client, _member.data['legacyCmisId'])
+                    _member.save()
             else:
                 updated += 1
+                if _member and _member.data is not None and _member.profile is None:
+                    _member.profile = cls.api_get_profile(lcr_client, _member.data['legacyCmisId'])
+                    _member.save()
             logger.info("Member sync progress --- synced: %s, created: %s, errors: %s", updated, created, error)
 
         for member in cls.objects.exclude(id__in=[m['uuid'] for m in members]):
             member.moved_out = True
             member.save()
         return created, updated
+    
+    @classmethod
+    def sync_profiles_from_lcr(cls, lcr_client):
+        logger.info("Sync Member Profiles from LCR")
+        updated = 0
+        error = 0
+        for member in cls.objects.all():
+            try:
+                profile = cls.api_get_profile(lcr_client, member.id)
+                member.profile = profile
+                member.save()
+                updated += 1
+            except Exception as e:
+                error += 1
+            logger.info("Member Profile sync progress --- synced: %s, errors: %s", updated, error)
+        return updated
 
 
 
@@ -358,7 +386,7 @@ class Companionship(LCRBaseModel):
         pass
 
     def __str__(self) -> str:
-        return f"{self.member.name} and {self.companion.name}"
+        return f"{self.member and self.member.name} and {self.companion and self.companion.name}"
     
     @classmethod
     def from_lcr_data(cls, member, companion):
@@ -385,7 +413,7 @@ class Ministering(LCRBaseModel):
         verbose_name = 'Ministering Assignment'
 
     def __str__(self) -> str:
-        return f"{self.member.name} ministers to {self.assignment.name}"
+        return f"{self.member and self.member.name} ministers to {self.assignment and self.assignment.name}"
     
     @classmethod
     def api_list_ministering(cls, lcr_client) -> dict:
@@ -440,4 +468,175 @@ class Ministering(LCRBaseModel):
                             else:
                                 updated += 1
                             logger.info("Ministering sync progress --- synced: %s, created: %s, errors: %s", updated, created, error)
+        return created, updated
+
+
+
+class AccessibleUnit(LCRBaseModel):
+    orgId = models.BigIntegerField(primary_key=True)
+    orgName = models.CharField(max_length=255)
+    data = models.JSONField(null=True, blank=True, encoder=PrettyJSONEncoder)
+
+    class Meta:
+        verbose_name = 'Accessible Unit'
+
+    def __str__(self) -> str:
+        return self.orgName
+    
+    @classmethod
+    def api_list_accessible_units(cls, lcr_client) -> list[dict]:
+        return lcr_client.accessible_units()
+    
+    @classmethod
+    def from_lcr_data(cls, data):
+        try:
+            _unit, created = cls.update_or_create(
+                query={'pk': data['orgId']},
+                defaults={
+                    'orgName': data['orgName'],
+                    'data': data,
+                }
+            )
+            return _unit, created, None
+        except Exception as e:
+            return None, False, e
+        
+    @classmethod
+    def sync_from_lcr(cls, lcr_client):
+        logger.info("Sync Accessible Units from LCR")
+        created = 0
+        updated = 0
+        error = 0
+        for unit in cls.api_list_accessible_units(lcr_client):
+            _unit, _created, _error = cls.from_lcr_data(unit)
+            if _error:
+                error += 1
+            elif _created:
+                created += 1
+            else:
+                updated += 1
+            logger.info("Accessible Unit sync progress --- synced: %s, created: %s, errors: %s", updated, created, error)
+        return created, updated
+    
+
+
+class FinancialTransaction(LCRBaseModel):
+    id = models.BigIntegerField(primary_key=True)
+    postedDate = models.DateTimeField()
+    donor = models.ForeignKey('Member', on_delete=models.CASCADE, related_name='donations', null=True, blank=True)
+    type = models.CharField(max_length=255)
+    amount = models.DecimalField(max_digits=10, decimal_places=2)
+    data = models.JSONField(null=True, blank=True, encoder=PrettyJSONEncoder)
+
+    class Meta:
+        verbose_name = 'Financial Transaction'
+
+    def __str__(self) -> str:
+        return f"{self.postedDate} | {self.type} - {self.amount}"
+    
+    @classmethod
+    def api_list_financial_transactions(cls, lcr_client) -> list[dict]:
+        data = []
+        from_date = (cls.objects.latest('postedDate').postedDate).strftime('%Y-%m-%d') if cls.objects.exists() else (datetime.datetime.now() - datetime.timedelta(days=365)).strftime('%Y-%m-%d')
+        to_date = datetime.datetime.now().strftime('%Y-%m-%d')
+        for unit in AccessibleUnit.objects.all():
+            if unit and unit.data:
+                data.extend(lcr_client.financial_statement(unit.data['internalAccounts'][0]['internalAccountId'], from_date, to_date)['data']['internalTransactionDetailLinesByPostedDate'])
+        return data
+    
+    @classmethod
+    def from_lcr_data(cls, data):
+        try:
+            del data['internalAccount']
+            defaults={
+                'postedDate': data['postedDate'],
+                'type': data['subcategory']['name'],
+                'amount': data['amount'],
+                'data': data,
+            }
+            try:
+                defaults['donor_id'] = Member.objects.get(profile__individual__mrn=data['donationSlipLine']['slip']['donor']['membershipId']).pk
+            except (Member.DoesNotExist, KeyError, ValueError):
+                pass
+            
+            _transaction, created = cls.update_or_create(
+                query={'pk': data['id']},
+                defaults=defaults
+            )
+            return _transaction, created, None
+        except Exception as e:
+            return None, False, e
+
+    @classmethod
+    def sync_from_lcr(cls, lcr_client):
+        logger.info("Sync Financial Transactions from LCR")
+        created = 0
+        updated = 0
+        error = 0
+        for transaction in cls.api_list_financial_transactions(lcr_client):
+            _transaction, _created, _error = cls.from_lcr_data(transaction)
+            if _error:
+                error += 1
+            elif _created:
+                created += 1
+            else:
+                updated += 1
+            logger.info("Financial Transaction sync progress --- synced: %s, created: %s, errors: %s", updated, created, error)
+        return created, updated
+
+
+
+class FinancialParticipant(LCRBaseModel):
+    id = models.BigIntegerField(primary_key=True)
+    member = models.ForeignKey('Member', on_delete=models.CASCADE, related_name='financial_info', null=True, blank=True)
+    data = models.JSONField(null=True, blank=True, encoder=PrettyJSONEncoder)
+
+    class Meta:
+        verbose_name = 'Financial Participant'
+
+    def __str__(self) -> str:
+        return self.member and self.member.name or str(self.id)
+    
+    @classmethod
+    def api_list_financial_participants(cls, lcr_client) -> list[dict]:
+        data = []
+        for unit in AccessibleUnit.objects.all():
+            if unit and unit.data:
+                res = lcr_client.financial_participant_list(unit.orgId)
+                data.extend(res['data']['participants']['results'])
+        return data
+    
+    @classmethod
+    def from_lcr_data(cls, data):
+        try:
+            defaults={
+                'data': data,
+            }
+            try:
+                defaults['member_id'] = Member.objects.get(profile__individual__mrn=data['membershipId']).pk
+            except (Member.DoesNotExist, KeyError, ValueError):
+                pass
+            _participant, created = cls.update_or_create(
+                query={'pk': data['id']},
+                defaults=defaults
+            )
+            return _participant, created, None
+        except Exception as e:
+            return None, False, e
+
+    @classmethod
+    def sync_from_lcr(cls, lcr_client):
+        logger.info("Sync Financial Participants from LCR")
+        created = 0
+        updated = 0
+        error = 0
+        for participant in cls.api_list_financial_participants(lcr_client):
+            _participant, _created, _error = cls.from_lcr_data(participant)
+            if _error:
+                error += 1
+            elif _created:
+                created += 1
+            else:
+                updated += 1
+            logger.info("Financial Participant sync progress --- synced: %s, created: %s, errors: %s", updated, created, error)
         return created, updated
