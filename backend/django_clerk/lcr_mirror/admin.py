@@ -23,6 +23,23 @@ from .models import (
   FinancialParticipant
 )
 
+def json_style(instance):
+    # Convert the data to sorted, indented JSON
+    response = json.dumps(instance.data, sort_keys=True, indent=2)
+
+    # Get the Pygments formatter
+    formatter = HtmlFormatter(style='default')
+
+    # Highlight the data
+    response = highlight(response, JsonLexer(), formatter)
+
+    # Get the stylesheet
+    style = "<style>" + formatter.get_style_defs() + "</style><br>"
+
+    # Safe the output
+    return mark_safe(style)
+
+
 # Register your models here.
 class MemberInline(admin.StackedInline):
     model = Member
