@@ -16,13 +16,14 @@ class PrettyJSONEncoder(DjangoJSONEncoder):
         # response = response[:5000]
 
         # Get the Pygments formatter
-        formatter = HtmlFormatter(style='monokai')
+        # formatter = HtmlFormatter(style='monokai')
 
         # Highlight the data
-        response = highlight(response, JsonLexer(), formatter)
+        # response = highlight(response, JsonLexer(), formatter)
 
         # Get the stylesheet
-        style = "<style>" + formatter.get_style_defs() + "</style>"
+        # style = "<style>" + formatter.get_style_defs() + "</style>"
 
         # Safe the output
-        return mark_safe(style + response)
+        # return mark_safe(style + response)
+        return mark_safe(response)

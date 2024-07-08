@@ -26,6 +26,7 @@ services:
       - 5678:5678
     depends_on:
       - postgres
+    platform: "linux/amd64"
   postgres:
     image: postgres:16.3
     restart: unless-stopped
