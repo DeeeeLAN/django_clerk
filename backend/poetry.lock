@@ -366,7 +366,7 @@ requests = ">=2,<3"
 type = "git"
 url = "https://github.com/DeeeeLAN/LCR-API-2"
 reference = "master"
-resolved_reference = "004f86b76722621f9cf8a470839db11d6911cb4c"
+resolved_reference = "e57186c556015b78e5ab129d664d5021693dbdaa"
 
 [[package]]
 name = "outcome"

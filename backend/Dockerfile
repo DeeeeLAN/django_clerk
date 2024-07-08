@@ -14,7 +14,7 @@ RUN poetry export --with dev --without-hashes -f requirements.txt --output requi
 
 FROM base AS final
 
-RUN apt update
+RUN apt update --fix-missing
 RUN apt install -y firefox-esr
 
 WORKDIR /app/backend
