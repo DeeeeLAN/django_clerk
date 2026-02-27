@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Financial Transactions Report</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 1.5rem; }
+        table { border-collapse: collapse; width: 100%; }
+        th, td { border: 1px solid #ccc; padding: 0.5rem; text-align: left; }
+        th a { color: inherit; text-decoration: none; }
+        .controls { display: flex; gap: 0.5rem; margin-bottom: 1rem; }
+        .controls input { padding: 0.35rem; }
+        .controls button, .controls a { padding: 0.45rem 0.7rem; text-decoration: none; border: 1px solid #666; background: #f6f6f6; color: #111; }
+        .filter-row input { width: 100%; box-sizing: border-box; }
+        .num-cell { text-align: right; }
+    </style>
+</head>
+<body>
+    <h1>Financial Transactions Report</h1>
+
+    <form method="get">
+        <div class="controls">
+            <input type="date" name="posted_from" value="{{ filters.posted_from }}" placeholder="Posted from">
+            <input type="date" name="posted_to" value="{{ filters.posted_to }}" placeholder="Posted to">
+            <button type="submit">Apply Filters</button>
+            <a href="{{ export_url }}">Export CSV</a>
+        </div>
+
+        <table>
+            <thead>
+                <tr>
+                    <th><a href="{{ sort_links.id }}">ID{% if sort == 'id' %} {% if direction == 'asc' %}↑{% else %}↓{% endif %}{% endif %}</a></th>
+                    <th><a href="{{ sort_links.postedDate }}">Posted Date{% if sort == 'postedDate' %} {% if direction == 'asc' %}↑{% else %}↓{% endif %}{% endif %}</a></th>
+                    <th><a href="{{ sort_links.donor }}">Donor{% if sort == 'donor' %} {% if direction == 'asc' %}↑{% else %}↓{% endif %}{% endif %}</a></th>
+                    <th><a href="{{ sort_links.type }}">Type{% if sort == 'type' %} {% if direction == 'asc' %}↑{% else %}↓{% endif %}{% endif %}</a></th>
+                    <th><a href="{{ sort_links.amount }}">Amount{% if sort == 'amount' %} {% if direction == 'asc' %}↑{% else %}↓{% endif %}{% endif %}</a></th>
+                </tr>
+                <tr class="filter-row">
+                    <th><input type="text" name="id" value="{{ filters.id }}" placeholder="Filter ID"></th>
+                    <th></th>
+                    <th><input type="text" name="donor" value="{{ filters.donor }}" placeholder="Filter donor"></th>
+                    <th><input type="text" name="type" value="{{ filters.type }}" placeholder="Filter type"></th>
+                    <th>
+                        <input type="text" name="amount_min" value="{{ filters.amount_min }}" placeholder="Min">
+                        <input type="text" name="amount_max" value="{{ filters.amount_max }}" placeholder="Max">
+                    </th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for transaction in transactions %}
+                    <tr>
+                        <td>{{ transaction.id }}</td>
+                        <td>{{ transaction.postedDate }}</td>
+                        <td>{{ transaction.donor_display_name }}</td>
+                        <td>{{ transaction.type }}</td>
+                        <td class="num-cell">{{ transaction.amount }}</td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="5">No financial transactions found.</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </form>
+</body>
+</html>

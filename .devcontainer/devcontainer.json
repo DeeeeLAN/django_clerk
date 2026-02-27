@@ -19,7 +19,18 @@
 	"workspaceFolder": "/app/backend",
 	"features": {
 		"ghcr.io/devcontainers/features/python:1": {},
-		"ghcr.io/devcontainers-contrib/features/poetry:2": {}
+		"ghcr.io/astral-sh/uv:0": {}
+	},
+	"postCreateCommand": "uv sync --all-groups --frozen",
+	"remoteEnv": {
+		"UV_LINK_MODE": "copy"
+	},
+	"customizations": {
+		"vscode": {
+			"settings": {
+				"python.defaultInterpreterPath": "/app/backend/.venv/bin/python"
+			}
+		}
 	}
 
 	// Features to add to the dev container. More info: https://containers.dev/features.

@@ -1,8 +1,7 @@
 import logging
 from django.core.management.base import BaseCommand
-from lcr import API as LCR
+from lcr_mirror.lcr_compat import LCR
 import environ
-from selenium import webdriver
 
 # import debugpy
 
@@ -14,26 +13,21 @@ logger = logging.getLogger(__name__)
 
 env = environ.Env()
 
+
 class Command(BaseCommand):
-	help = 'Syncs the local database with data in LCR. Split this out to a separate command because it takes a lot longer to run.'
+    help = 'Syncs the local database with data in LCR. Split this out to a separate command because it takes a lot longer to run.'
 
-	def handle(self, *args, **options):
+    def handle(self, *args, **options):
+        lcr_client = LCR(env.str('LCR_USERNAME'), env.str('LCR_PASSWORD'), env.str('LCR_UNIT_NUMBER'))
 
-		FIREFOX_OPTIONS = webdriver.FirefoxOptions()
-		FIREFOX_OPTIONS.add_argument('--headless')
-		driver = webdriver.Firefox(options=FIREFOX_OPTIONS)
+        try:
+            # ----------------
+            # Member
+            from lcr_mirror.models import Member
 
-		lcr_client = LCR(env.str('LCR_USERNAME'), env.str('LCR_PASSWORD'), env.str('LCR_UNIT_NUMBER'), driver=driver)
-		
-		try:
-			# ----------------
-			# Member
-			from lcr_mirror.models import Member
+            Member.sync_profiles_from_lcr(lcr_client)
 
-			Member.sync_profiles_from_lcr(lcr_client)
+            logger.info(self.style.SUCCESS('Successfully synced Member data from LCR'))
 
-
-			logger.info(self.style.SUCCESS('Successfully synced Member data from LCR'))
-
-		except Exception as e:
-			logger.exception(self.style.ERROR('Failed to sync Member data from LCR'), exc_info=e)
+        except Exception as e:
+            logger.exception(self.style.ERROR('Failed to sync Member data from LCR'), exc_info=e)

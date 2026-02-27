@@ -1,8 +1,7 @@
 import logging
 from django.core.management.base import BaseCommand
-from lcr import API as LCR
+from lcr_mirror.lcr_compat import LCR
 import environ
-from selenium import webdriver
 
 # import debugpy
 
@@ -14,68 +13,47 @@ logger = logging.getLogger(__name__)
 
 env = environ.Env()
 
+
 class Command(BaseCommand):
-	help = 'Syncs the local database with data in LCR'
+    help = 'Syncs the local database with data in LCR'
 
-	def handle(self, *args, **options):
+    def handle(self, *args, **options):
+        lcr_client = LCR(env.str('LCR_USERNAME'), env.str('LCR_PASSWORD'), env.str('LCR_UNIT_NUMBER'))
+        from lcr_mirror.models import (
+            AccessibleUnit,
+            FinancialParticipant,
+            FinancialTransaction,
+            Member,
+            Ministering,
+            MoveIn,
+            Organization,
+            Recommend,
+        )
 
-		FIREFOX_OPTIONS = webdriver.FirefoxOptions()
-		FIREFOX_OPTIONS.add_argument('--headless')
-		driver = webdriver.Firefox(options=FIREFOX_OPTIONS)
+        sync_steps = [
+            ('Member', Member.sync_from_lcr),
+            ('Recommend', Recommend.sync_from_lcr),
+            ('Organization', Organization.sync_from_lcr),
+            ('MoveIn', MoveIn.sync_from_lcr),
+            ('Ministering', Ministering.sync_from_lcr),
+            ('AccessibleUnit', AccessibleUnit.sync_from_lcr),
+            ('FinancialTransaction', FinancialTransaction.sync_from_lcr),
+            ('FinancialParticipant', FinancialParticipant.sync_from_lcr),
+        ]
 
-		lcr_client = LCR(env.str('LCR_USERNAME'), env.str('LCR_PASSWORD'), env.str('LCR_UNIT_NUMBER'), driver=driver)
-		
-		try:
-			# ----------------
-			# Member
-			from lcr_mirror.models import Member
+        successful_steps = 0
+        failed_steps = 0
 
-			Member.sync_from_lcr(lcr_client)
+        for step_name, sync_function in sync_steps:
+            try:
+                sync_function(lcr_client)
+                successful_steps += 1
+                logger.info(self.style.SUCCESS(f'Successfully synced {step_name} data from LCR'))
+            except Exception:
+                failed_steps += 1
+                logger.exception(self.style.ERROR(f'Failed to sync {step_name} data from LCR'))
 
-			# ----------------
-			# Recommend
-			from lcr_mirror.models import Recommend
-
-			Recommend.sync_from_lcr(lcr_client)
-
-			# ----------------
-			# Organization
-			from lcr_mirror.models import Organization
-
-			Organization.sync_from_lcr(lcr_client)
-
-			# ----------------
-			# Move ins
-			from lcr_mirror.models import MoveIn
-
-			MoveIn.sync_from_lcr(lcr_client)
-
-			# ----------------
-			# Ministering
-			from lcr_mirror.models import Ministering
-
-			Ministering.sync_from_lcr(lcr_client)
-
-			# ----------------
-			# Accessible Unit
-			from lcr_mirror.models import AccessibleUnit
-
-			AccessibleUnit.sync_from_lcr(lcr_client)
-
-			# ----------------
-			# Financial Transactions
-			from lcr_mirror.models import FinancialTransaction
-
-			FinancialTransaction.sync_from_lcr(lcr_client)
-
-			# ----------------
-			# Participant List
-			from lcr_mirror.models import FinancialParticipant
-
-			FinancialParticipant.sync_from_lcr(lcr_client)
-
-
-			logger.info(self.style.SUCCESS('Successfully synced Member data from LCR'))
-
-		except Exception as e:
-			logger.exception(self.style.ERROR('Failed to sync Member data from LCR'), exc_info=e)
+        if failed_steps == 0:
+            logger.info(self.style.SUCCESS(f'Sync complete: {successful_steps} succeeded, {failed_steps} failed'))
+        else:
+            logger.warning(self.style.WARNING(f'Sync complete with partial failures: {successful_steps} succeeded, {failed_steps} failed'))

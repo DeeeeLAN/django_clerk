@@ -1,21 +1,22 @@
-FROM python:3.12.3-bookworm as base
+FROM python:3.12.3-bookworm AS base
 
 FROM base AS deps
 
 WORKDIR /app
 
-COPY pyproject.toml poetry.lock ./
+COPY --from=ghcr.io/astral-sh/uv:0.7.22 /uv /uvx /bin/
 
-RUN pip install poetry
-RUN pip install poetry-plugin-export
-RUN poetry config warnings.export false
-RUN poetry export --with dev --without-hashes -f requirements.txt --output requirements.txt
+COPY pyproject.toml uv.lock ./
+
+RUN uv export --frozen --all-groups --format requirements.txt --no-hashes --output-file requirements.txt
 
 
 FROM base AS final
 
 RUN apt update --fix-missing
-RUN apt install -y firefox-esr
+RUN apt install -y firefox-esr chromium
+RUN ln -sf /usr/bin/chromium /usr/bin/google-chrome
+RUN ln -sf /usr/bin/chromium /usr/bin/google-chrome-stable
 
 WORKDIR /app/backend
 

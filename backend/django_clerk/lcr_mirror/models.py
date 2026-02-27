@@ -47,15 +47,15 @@ class Member(LCRBaseModel):
 
     def __str__(self) -> str:
         return self.name
-    
+
     @classmethod
     def api_list_members(cls, lcr_client) -> list[dict]:
         return lcr_client.member_list()
-    
+
     @classmethod
     def api_get_profile(cls, lcr_client, member_id) -> dict:
         return lcr_client.member_profile(member_id)
-    
+
     @classmethod
     def from_lcr_data(cls, data):
         try:
@@ -70,7 +70,7 @@ class Member(LCRBaseModel):
             return _member, created, None
         except Exception as e:
             return None, False, e
-        
+
     @classmethod
     def sync_from_lcr(cls, lcr_client):
         logger.info("Sync Members from LCR")
@@ -110,7 +110,7 @@ class Member(LCRBaseModel):
             member.moved_out = True
             member.save()
         return created, updated
-    
+
     @classmethod
     def sync_profiles_from_lcr(cls, lcr_client):
         logger.info("Sync Member Profiles from LCR")
@@ -139,7 +139,7 @@ class Household(LCRBaseModel):
 
     def __str__(self) -> str:
         return self.name
-    
+
     @classmethod
     def from_lcr_data(cls, data):
         try:
@@ -169,11 +169,11 @@ class Recommend(LCRBaseModel):
 
     def __str__(self) -> str:
         return self.name
-    
+
     @classmethod
     def api_list_recommends(cls, lcr_client) -> list[dict]:
         return lcr_client.recommend_status()
-    
+
     @classmethod
     def from_lcr_data(cls, data):
         try:
@@ -190,7 +190,7 @@ class Recommend(LCRBaseModel):
             return _recommend, created, None
         except Exception as e:
             return None, False, e
-        
+
     @classmethod
     def sync_from_lcr(cls, lcr_client):
         logger.info("Sync Recommend status from LCR")
@@ -221,11 +221,11 @@ class Organization(LCRBaseModel):
 
     def __str__(self) -> str:
         return self.name
-    
+
     @classmethod
     def api_list_organizations(cls, lcr_client) -> list[dict]:
         return lcr_client.callings()
-    
+
     @classmethod
     def from_lcr_data(cls, data):
         try:
@@ -240,7 +240,7 @@ class Organization(LCRBaseModel):
             return _organization, created, None
         except Exception as e:
             return None, False, e
-        
+
     @classmethod
     def sync_from_lcr(cls, lcr_client):
         logger.info("Sync Organizations from LCR")
@@ -288,7 +288,7 @@ class Organization(LCRBaseModel):
             process_organization(organization)
 
         return created, updated
-    
+
 
 
 class Calling(LCRBaseModel):
@@ -303,7 +303,7 @@ class Calling(LCRBaseModel):
 
     def __str__(self) -> str:
         return f"{self.position} - {self.member and self.member.name or 'Vacant'}"
-    
+
     @classmethod
     def from_lcr_data(cls, data):
         try:
@@ -337,11 +337,11 @@ class MoveIn(LCRBaseModel):
 
     def __str__(self) -> str:
         return self.name
-    
+
     @classmethod
     def api_list_movein(cls, lcr_client) -> list[dict]:
         return lcr_client.members_moved_in(36)
-    
+
     @classmethod
     def from_lcr_data(cls, data):
         try:
@@ -358,7 +358,7 @@ class MoveIn(LCRBaseModel):
             return _move, created, None
         except Exception as e:
             return None, False, e
-        
+
     @classmethod
     def sync_from_lcr(cls, lcr_client):
         logger.info("Sync Move-ins from LCR")
@@ -375,7 +375,7 @@ class MoveIn(LCRBaseModel):
                 updated += 1
             logger.info("Move-in sync progress --- synced: %s, created: %s, errors: %s", updated, created, error)
         return created, updated
-    
+
 
 
 class Companionship(LCRBaseModel):
@@ -387,7 +387,7 @@ class Companionship(LCRBaseModel):
 
     def __str__(self) -> str:
         return f"{self.member and self.member.name} and {self.companion and self.companion.name}"
-    
+
     @classmethod
     def from_lcr_data(cls, member, companion):
         try:
@@ -414,11 +414,11 @@ class Ministering(LCRBaseModel):
 
     def __str__(self) -> str:
         return f"{self.member and self.member.name} ministers to {self.assignment and self.assignment.name}"
-    
+
     @classmethod
     def api_list_ministering(cls, lcr_client) -> dict:
         return lcr_client.ministering()
-    
+
     @classmethod
     def from_lcr_data(cls, member, assignment):
         try:
@@ -433,7 +433,7 @@ class Ministering(LCRBaseModel):
             return _ministering, created, None
         except Exception as e:
             return None, False, e
-        
+
     @classmethod
     def sync_from_lcr(cls, lcr_client):
         logger.info("Sync Ministering assignments from LCR")
@@ -482,11 +482,11 @@ class AccessibleUnit(LCRBaseModel):
 
     def __str__(self) -> str:
         return self.orgName
-    
+
     @classmethod
     def api_list_accessible_units(cls, lcr_client) -> list[dict]:
         return lcr_client.accessible_units()
-    
+
     @classmethod
     def from_lcr_data(cls, data):
         try:
@@ -500,7 +500,7 @@ class AccessibleUnit(LCRBaseModel):
             return _unit, created, None
         except Exception as e:
             return None, False, e
-        
+
     @classmethod
     def sync_from_lcr(cls, lcr_client):
         logger.info("Sync Accessible Units from LCR")
@@ -517,7 +517,7 @@ class AccessibleUnit(LCRBaseModel):
                 updated += 1
             logger.info("Accessible Unit sync progress --- synced: %s, created: %s, errors: %s", updated, created, error)
         return created, updated
-    
+
 
 
 class FinancialTransaction(LCRBaseModel):
@@ -533,7 +533,7 @@ class FinancialTransaction(LCRBaseModel):
 
     def __str__(self) -> str:
         return f"{self.postedDate} | {self.type} - {self.amount}"
-    
+
     @classmethod
     def api_list_financial_transactions(cls, lcr_client) -> list[dict]:
         data = []
@@ -541,9 +541,22 @@ class FinancialTransaction(LCRBaseModel):
         to_date = datetime.datetime.now().strftime('%Y-%m-%d')
         for unit in AccessibleUnit.objects.all():
             if unit and unit.data:
-                data.extend(lcr_client.financial_statement(unit.data['internalAccounts'][0]['internalAccountId'], from_date, to_date)['data']['internalTransactionDetailLinesByPostedDate'])
+                try:
+                    data.extend(
+                        lcr_client.financial_statement(
+                            unit.data['internalAccounts'][0]['internalAccountId'],
+                            from_date,
+                            to_date,
+                        )['data']['internalTransactionDetailLinesByPostedDate']
+                    )
+                except Exception:
+                    logger.exception(
+                        "Failed to fetch financial transactions for unit %s (%s)",
+                        unit.orgId,
+                        unit.orgName,
+                    )
         return data
-    
+
     @classmethod
     def from_lcr_data(cls, data):
         try:
@@ -558,7 +571,7 @@ class FinancialTransaction(LCRBaseModel):
                 defaults['donor_id'] = Member.objects.get(profile__individual__mrn=data['donationSlipLine']['slip']['donor']['membershipId']).pk
             except (Member.DoesNotExist, KeyError, ValueError):
                 pass
-            
+
             _transaction, created = cls.update_or_create(
                 query={'pk': data['id']},
                 defaults=defaults
@@ -596,16 +609,23 @@ class FinancialParticipant(LCRBaseModel):
 
     def __str__(self) -> str:
         return self.member and self.member.name or str(self.id)
-    
+
     @classmethod
     def api_list_financial_participants(cls, lcr_client) -> list[dict]:
         data = []
         for unit in AccessibleUnit.objects.all():
             if unit and unit.data:
-                res = lcr_client.financial_participant_list(unit.orgId)
-                data.extend(res['data']['participants']['results'])
+                try:
+                    res = lcr_client.financial_participant_list(unit.orgId)
+                    data.extend(res['data']['participants']['results'])
+                except Exception:
+                    logger.exception(
+                        "Failed to fetch financial participants for unit %s (%s)",
+                        unit.orgId,
+                        unit.orgName,
+                    )
         return data
-    
+
     @classmethod
     def from_lcr_data(cls, data):
         try:
